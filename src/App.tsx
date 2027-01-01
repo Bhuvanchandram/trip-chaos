@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, ArrowUpRight, Check, ChevronRight, Compass, Crown, Gamepad2, LockKeyhole, Plus, Shield, Sparkles, Users, X } from 'lucide-react';
-import { games } from './gameCatalog';
-import { createRoom as createLiveRoom, joinRoom as joinLiveRoom } from './services/rooms';
+import { games, getGameById } from './gameCatalog';
+import { createRoom as createLiveRoom, joinRoom as joinLiveRoom, startGame as startLiveGame } from './services/rooms';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { refreshRoomPlayers } from './services/rooms';
 
@@ -20,6 +20,10 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [hostPlayerId, setHostPlayerId] = useState<string | null>(null);
+  const [isHost, setIsHost] = useState(false);
+  const [selectedGameKey, setSelectedGameKey] = useState('most-likely');
+  const [gameSessionId, setGameSessionId] = useState<string | null>(null);
+  const [activeGameKey, setActiveGameKey] = useState<string | null>(null);
 
   const createRoom = async () => {
     if (!nickname.trim()) return setNotice('Add a nickname first.');
@@ -31,6 +35,7 @@ export default function App() {
       setRoomCode(room.roomCode);
       setRoomId(room.roomId);
       setHostPlayerId(room.hostPlayerId);
+      setIsHost(room.playerId === room.hostPlayerId);
       setView('lobby');
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Could not create the room. Try again.');
@@ -49,6 +54,7 @@ export default function App() {
       setRoomCode(room.roomCode);
       setRoomId(room.roomId);
       setHostPlayerId(room.hostPlayerId);
+      setIsHost(room.playerId === room.hostPlayerId);
       setView('lobby');
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Could not join the room. Check the code and try again.');
@@ -57,7 +63,35 @@ export default function App() {
     }
   };
 
-  const closeDialog = () => { setView('home'); setNotice(''); setRoomId(null); setHostPlayerId(null); };
+  const startGame = async () => {
+    if (!roomId || !isHost) return;
+    if (players.length < 4) {
+      setNotice('You need at least 4 players before starting a game.');
+      return;
+    }
+    setBusy(true);
+    setNotice('');
+    try {
+      const sessionId = await startLiveGame(roomId, selectedGameKey);
+      setGameSessionId(sessionId);
+      setActiveGameKey(selectedGameKey);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Could not start the game. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const closeDialog = () => {
+    setView('home');
+    setNotice('');
+    setRoomId(null);
+    setHostPlayerId(null);
+    setIsHost(false);
+    setGameSessionId(null);
+    setActiveGameKey(null);
+  };
+
   useEffect(() => {
     const client = supabase;
     if (!roomId || !hostPlayerId || !client) return;
@@ -81,6 +115,30 @@ export default function App() {
     };
   }, [roomId, hostPlayerId]);
 
+  useEffect(() => {
+    const client = supabase;
+    if (!roomId || !client) return;
+
+    const channel = client
+      .channel(`room-game-${roomId}`)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'game_sessions',
+        filter: `room_id=eq.${roomId}`,
+      }, (payload) => {
+        const session = payload.new as { id?: string; game_key?: string };
+        if (session.id) setGameSessionId(session.id);
+        if (session.game_key) setActiveGameKey(session.game_key);
+      })
+      .subscribe();
+
+    return () => {
+      void client.removeChannel(channel);
+    };
+  }, [roomId]);
+
+  const activeGame = activeGameKey ? getGameById(activeGameKey) : undefined;
 
   return (
     <main className="app-shell">
@@ -153,15 +211,47 @@ export default function App() {
       {view === 'lobby' && (
         <section className="dialog-wrap">
           <div className="dialog lobby-dialog">
-            <div className="eyebrow"><span className="online-dot" /> ROOM CREATED</div>
-            <h2>{roomName || 'The crew'}.</h2>
-            <p>Send this code to your people. The room is yours.</p>
-            <div className="room-code"><span>{roomCode}</span><button className="icon-button" aria-label="Copy room code" onClick={() => void navigator.clipboard?.writeText(roomCode)}><Plus size={18} /></button></div>
-            <div className="lobby-player-heading"><span>THE LINEUP</span><span>{players.length} / 6 PLAYERS</span></div>
-            <div className="player-list">{players.map((player) => <div className="player-row" key={player.id}><span className="player-avatar">{initials(player.nickname)}</span><b>{player.nickname}</b>{player.host && <span className="host-label"><Crown size={12} /> HOST</span>}<Check size={16} className="player-ready" /></div>)}</div>
-            <div className="lobby-note"><LockKeyhole size={15} /> Nicknames only. Votes stay anonymous.</div>
-            {notice && <p className="notice" role="status">{notice}</p>}
-            <button className="button button-primary dialog-submit" onClick={() => setNotice(roomId ? 'Game controls will be enabled in the next multiplayer milestone.' : 'Room session is unavailable.')}>Start the games <ArrowRight size={17} /></button>
+            {gameSessionId ? (
+              <>
+                <div className="eyebrow"><span className="online-dot" /> GAME SESSION LIVE</div>
+                <h2>{activeGame?.title ?? 'The game is live'}.</h2>
+                <p>Your crew is in the session. The round prompts, private assignments and voting interface are the next implementation step.</p>
+                <div className="room-code"><span>{roomCode}</span><span className="session-live-label">LIVE</span></div>
+                <div className="lobby-player-heading"><span>THE LINEUP</span><span>{players.length} / 6 PLAYERS</span></div>
+                <div className="player-list">{players.map((player) => <div className="player-row" key={player.id}><span className="player-avatar">{initials(player.nickname)}</span><b>{player.nickname}</b>{player.host && <span className="host-label"><Crown size={12} /> HOST</span>}<Check size={16} className="player-ready" /></div>)}</div>
+                <p className="notice">Game session started successfully. Gameplay rounds are not wired yet.</p>
+              </>
+            ) : (
+              <>
+                <div className="eyebrow"><span className="online-dot" /> ROOM CREATED</div>
+                <h2>{roomName || 'The crew'}.</h2>
+                <p>Send this code to your people. The room is yours.</p>
+                <div className="room-code"><span>{roomCode}</span><button className="icon-button" aria-label="Copy room code" onClick={() => void navigator.clipboard?.writeText(roomCode)}><Plus size={18} /></button></div>
+                <div className="lobby-player-heading"><span>THE LINEUP</span><span>{players.length} / 6 PLAYERS</span></div>
+                <div className="player-list">{players.map((player) => <div className="player-row" key={player.id}><span className="player-avatar">{initials(player.nickname)}</span><b>{player.nickname}</b>{player.host && <span className="host-label"><Crown size={12} /> HOST</span>}<Check size={16} className="player-ready" /></div>)}</div>
+                <div className="lobby-note"><LockKeyhole size={15} /> Nicknames only. Votes stay anonymous.</div>
+                {isHost ? (
+                  <>
+                    <div className="game-picker-heading">CHOOSE THE FIRST GAME</div>
+                    <div className="game-picker">
+                      {games.map((game) => (
+                        <button key={game.id} type="button" className={`game-option ${selectedGameKey === game.id ? 'selected' : ''}`} onClick={() => setSelectedGameKey(game.id)} disabled={busy}>
+                          <span>{game.number}</span><b>{game.title}</b><small>{game.duration}</small>
+                        </button>
+                      ))}
+                    </div>
+                    <p className="game-picker-hint">{players.length < 4 ? `Need ${4 - players.length} more player${4 - players.length === 1 ? '' : 's'} to start (4 minimum).` : 'You have enough players. Pick a game and start.'}</p>
+                    {notice && <p className="notice" role="status">{notice}</p>}
+                    <button className="button button-primary dialog-submit" onClick={startGame} disabled={busy || players.length < 4}>{busy ? 'Starting…' : 'Start the games'} <ArrowRight size={17} /></button>
+                  </>
+                ) : (
+                  <>
+                    <p className="game-picker-hint">The host will choose the game and start when at least 4 players have joined.</p>
+                    {notice && <p className="notice" role="status">{notice}</p>}
+                  </>
+                )}
+              </>
+            )}
             <button className="text-button" onClick={closeDialog}>Back to home</button>
           </div>
         </section>
