@@ -11,12 +11,14 @@ export interface RoomAccess {
   playerId: string;
   roomCode: string;
   players: RoomPlayer[];
+  hostPlayerId: string;
 }
 
 interface RoomRpcRow {
   room_id: string;
   player_id: string;
   room_code: string;
+  host_player_id: string;
 }
 
 async function requireGuestSession() {
@@ -59,12 +61,13 @@ async function parseRoomResult(
   const row = data?.[0];
   if (!row) throw new Error('The server did not return room details.');
 
-  const players = await loadPlayers(client, row.room_id, row.player_id);
+  const players = await loadPlayers(client, row.room_id, row.host_player_id);
   return {
     roomId: row.room_id,
     playerId: row.player_id,
     roomCode: row.room_code,
     players,
+    hostPlayerId: row.host_player_id,
   };
 }
 
@@ -89,4 +92,9 @@ export async function joinRoom(roomCode: string, nickname: string) {
 
   if (error) throw new Error(error.message);
   return parseRoomResult(client, data as RoomRpcRow[] | null);
+}
+
+export async function refreshRoomPlayers(roomId: string, hostPlayerId: string) {
+  const client = await requireGuestSession();
+  return loadPlayers(client, roomId, hostPlayerId);
 }
