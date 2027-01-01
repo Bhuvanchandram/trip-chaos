@@ -53,7 +53,7 @@ Follow [docs/supabase-setup.md](docs/supabase-setup.md). Never put a Supabase se
 
 ## Deployment
 
-GitHub Pages is configured to deploy using GitHub Actions. The deployment workflow builds `dist/` from `main`. Add repository Actions variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` before expecting live rooms to work.
+GitHub Pages is configured to deploy using GitHub Actions. The deployment workflow builds `dist/` from `main`. Repository Actions variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are configured for the live deployment.
 
 ## Architecture and plan
 
