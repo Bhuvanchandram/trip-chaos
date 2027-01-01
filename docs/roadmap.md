@@ -12,12 +12,12 @@
 
 ## Multiplayer engine
 
-- [ ] Supabase project configuration and environment validation
-- [ ] Anonymous guest authentication
-- [ ] Create/join room with secure room code
-- [ ] Host authority and room capacity enforcement
+- [x] Supabase browser client and environment validation
+- [x] Anonymous guest authentication flow
+- [x] Create/join room RPCs with secure room codes
+- [x] Host authority and room capacity enforcement in SQL
 - [ ] Presence and reconnect handling
-- [ ] Realtime public room state
+- [x] Realtime room roster subscription
 
 ## Games
 
@@ -30,8 +30,10 @@
 
 ## Hardening and launch
 
-- [ ] RLS and Edge Function security review
-- [ ] Anonymous ballot privacy tests
+- [x] Initial RLS policies and private ballot table baseline
+- [x] Vote submission and aggregate-only close-round RPCs
+- [ ] Full RLS and Edge Function security review
+- [ ] Anonymous ballot privacy integration tests
 - [ ] 4–6 player concurrency and duplicate-submit tests
 - [ ] Disconnect/reconnect and stale room tests
 - [ ] Mobile viewport and accessibility checks
