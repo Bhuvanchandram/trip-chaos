@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, ArrowUpRight, Check, ChevronRight, Compass, Crown, Gamepad2, LockKeyhole, Plus, Shield, Sparkles, Users, X } from 'lucide-react';
 import { games } from './gameCatalog';
 import { createRoom as createLiveRoom, joinRoom as joinLiveRoom } from './services/rooms';
-import { isSupabaseConfigured } from './lib/supabase';
+import { isSupabaseConfigured, supabase } from './lib/supabase';
+import { refreshRoomPlayers } from './services/rooms';
 
 type View = 'home' | 'create' | 'join' | 'lobby';
 type Player = { id: string; nickname: string; host?: boolean };
@@ -18,6 +19,7 @@ export default function App() {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [roomId, setRoomId] = useState<string | null>(null);
+  const [hostPlayerId, setHostPlayerId] = useState<string | null>(null);
 
   const createRoom = async () => {
     if (!nickname.trim()) return setNotice('Add a nickname first.');
@@ -28,6 +30,7 @@ export default function App() {
       setPlayers(room.players);
       setRoomCode(room.roomCode);
       setRoomId(room.roomId);
+      setHostPlayerId(room.hostPlayerId);
       setView('lobby');
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Could not create the room. Try again.');
@@ -53,7 +56,29 @@ export default function App() {
     }
   };
 
-  const closeDialog = () => { setView('home'); setNotice(''); setRoomId(null); };
+  const closeDialog = () => { setView('home'); setNotice(''); setRoomId(null); setHostPlayerId(null); };
+  useEffect(() => {
+    if (!roomId || !hostPlayerId || !supabase) return;
+
+    const channel = supabase
+      .channel(`room-players-${roomId}`)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'players',
+        filter: `room_id=eq.${roomId}`,
+      }, () => {
+        void refreshRoomPlayers(roomId, hostPlayerId)
+          .then(setPlayers)
+          .catch(() => setNotice('Could not refresh the player list. Check your connection.'));
+      })
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [roomId, hostPlayerId]);
+
 
   return (
     <main className="app-shell">
