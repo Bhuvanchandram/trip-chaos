@@ -158,7 +158,7 @@ create or replace function public.create_room(
   p_room_name text default 'The usual suspects',
   p_content_mode text default 'mixed'
 )
-returns table (room_id uuid, player_id uuid, room_code text)
+returns table (room_id uuid, player_id uuid, room_code text, host_player_id uuid)
 language plpgsql
 security definer
 set search_path = public
@@ -196,7 +196,7 @@ begin
   values (v_room_id, auth.uid(), btrim(p_nickname))
   returning id into v_player_id;
 
-  return query select v_room_id, v_player_id, v_code;
+  return query select v_room_id, v_player_id, v_code, v_player_id;
 end;
 $$;
 
@@ -209,6 +209,7 @@ as $$
 declare
   v_room public.rooms%rowtype;
   v_player_id uuid;
+  v_host_player_id uuid;
   v_count integer;
 begin
   if auth.uid() is null then raise exception 'Guest authentication required'; end if;
@@ -236,7 +237,10 @@ begin
   values (v_room.id, auth.uid(), btrim(p_nickname))
   returning id into v_player_id;
 
-  return query select v_room.id, v_player_id, v_room.code;
+  select p.id into v_host_player_id from public.players p
+  where p.room_id = v_room.id and p.user_id = v_room.host_user_id;
+
+  return query select v_room.id, v_player_id, v_room.code, v_host_player_id;
 exception
   when unique_violation then
     raise exception 'That nickname is already in use in this room, or you already joined';
