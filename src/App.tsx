@@ -59,9 +59,10 @@ export default function App() {
 
   const closeDialog = () => { setView('home'); setNotice(''); setRoomId(null); setHostPlayerId(null); };
   useEffect(() => {
-    if (!roomId || !hostPlayerId || !supabase) return;
+    const client = supabase;
+    if (!roomId || !hostPlayerId || !client) return;
 
-    const channel = supabase
+    const channel = client
       .channel(`room-players-${roomId}`)
       .on('postgres_changes', {
         event: '*',
@@ -76,7 +77,7 @@ export default function App() {
       .subscribe();
 
     return () => {
-      void supabase.removeChannel(channel);
+      void client.removeChannel(channel);
     };
   }, [roomId, hostPlayerId]);
 
