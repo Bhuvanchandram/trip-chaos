@@ -205,7 +205,7 @@ returns table (room_id uuid, player_id uuid, room_code text, host_player_id uuid
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 declare
   v_room public.rooms%rowtype;
   v_player_id uuid;
