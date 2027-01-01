@@ -227,6 +227,23 @@ begin
     raise exception 'This room is no longer accepting players';
   end if;
 
+  -- Reuse the existing guest membership on reconnect instead of consuming a slot.
+  select p.id into v_player_id
+  from public.players p
+  where p.room_id = v_room.id and p.user_id = auth.uid();
+
+  if v_player_id is not null then
+    update public.players
+    set nickname = btrim(p_nickname), is_active = true, last_seen_at = now()
+    where id = v_player_id;
+
+    select p.id into v_host_player_id from public.players p
+    where p.room_id = v_room.id and p.user_id = v_room.host_user_id;
+
+    return query select v_room.id, v_player_id, v_room.code, v_host_player_id;
+    return;
+  end if;
+
   select count(*) into v_count
   from public.players p
   where p.room_id = v_room.id and p.is_active;
@@ -257,6 +274,10 @@ declare
   v_session_id uuid;
   v_count integer;
 begin
+  perform 1 from public.rooms r
+  where r.id = p_room_id
+  for update;
+
   if not public.is_room_host(p_room_id) then raise exception 'Only the host can start a game'; end if;
   if p_game_key not in ('undercover', 'most-likely', 'truth-chaos', 'friends-fight', 'secret-mission', 'chaos-wheel') then
     raise exception 'Unknown game';
