@@ -48,6 +48,7 @@ export default function App() {
       setPlayers(room.players);
       setRoomCode(room.roomCode);
       setRoomId(room.roomId);
+      setHostPlayerId(room.hostPlayerId);
       setView('lobby');
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Could not join the room. Check the code and try again.');
