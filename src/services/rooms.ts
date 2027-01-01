@@ -98,3 +98,16 @@ export async function refreshRoomPlayers(roomId: string, hostPlayerId: string) {
   const client = await requireGuestSession();
   return loadPlayers(client, roomId, hostPlayerId);
 }
+
+
+export async function startGame(roomId: string, gameKey: string): Promise<string> {
+  const client = await requireGuestSession();
+  const { data, error } = await client.rpc('start_game', {
+    p_room_id: roomId,
+    p_game_key: gameKey,
+  });
+
+  if (error) throw new Error(error.message);
+  if (typeof data !== 'string') throw new Error('The server did not return a game session.');
+  return data;
+}
