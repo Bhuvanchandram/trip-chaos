@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ArrowRight, ArrowUpRight, Check, ChevronRight, Compass, Crown, Gamepad2, LockKeyhole, Plus, Shield, Sparkles, Users, X } from 'lucide-react';
 import { games } from './gameCatalog';
+import { createRoom as createLiveRoom, joinRoom as joinLiveRoom } from './services/rooms';
+import { isSupabaseConfigured } from './lib/supabase';
 
 type View = 'home' | 'create' | 'join' | 'lobby';
 type Player = { id: string; nickname: string; host?: boolean };
@@ -14,21 +16,44 @@ export default function App() {
   const [roomName, setRoomName] = useState('The usual suspects');
   const [players, setPlayers] = useState<Player[]>([]);
   const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [roomId, setRoomId] = useState<string | null>(null);
 
-  const createRoom = () => {
+  const createRoom = async () => {
     if (!nickname.trim()) return setNotice('Add a nickname first.');
-    setPlayers([{ id: 'host', nickname: nickname.trim(), host: true }]);
-    setRoomCode(String(Math.floor(1000 + Math.random() * 9000)));
-    setView('lobby');
-    setNotice('Demo lobby created. Live multiplayer is coming with the Supabase milestone.');
+    setBusy(true);
+    setNotice('');
+    try {
+      const room = await createLiveRoom(nickname, roomName);
+      setPlayers(room.players);
+      setRoomCode(room.roomCode);
+      setRoomId(room.roomId);
+      setView('lobby');
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Could not create the room. Try again.');
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const joinRoom = () => {
+  const joinRoom = async () => {
     if (!nickname.trim() || roomCode.trim().length !== 4) return setNotice('Enter a nickname and a 4-digit room code.');
-    setNotice('Room joining will be enabled when the multiplayer backend is connected.');
+    setBusy(true);
+    setNotice('');
+    try {
+      const room = await joinLiveRoom(roomCode, nickname);
+      setPlayers(room.players);
+      setRoomCode(room.roomCode);
+      setRoomId(room.roomId);
+      setView('lobby');
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Could not join the room. Check the code and try again.');
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const closeDialog = () => { setView('home'); setNotice(''); };
+  const closeDialog = () => { setView('home'); setNotice(''); setRoomId(null); };
 
   return (
     <main className="app-shell">
@@ -90,8 +115,9 @@ export default function App() {
             <input id="nickname" maxLength={18} placeholder="e.g. Captain Late" value={nickname} onChange={(event) => setNickname(event.target.value)} autoComplete="nickname" />
             {view === 'create' && <><label htmlFor="room-name">ROOM NAME</label><input id="room-name" maxLength={32} value={roomName} onChange={(event) => setRoomName(event.target.value)} /></>}
             {view === 'join' && <><label htmlFor="room-code">ROOM CODE</label><input id="room-code" inputMode="numeric" maxLength={4} placeholder="0000" value={roomCode} onChange={(event) => setRoomCode(event.target.value.replace(/\D/g, '').slice(0, 4))} /></>}
+            {!isSupabaseConfigured && <p className="notice" role="status">Live rooms need Supabase setup. Add the project URL and anon key to the environment before creating or joining.</p>}
             {notice && <p className="notice" role="status">{notice}</p>}
-            <button className="button button-primary dialog-submit" onClick={view === 'create' ? createRoom : joinRoom}>{view === 'create' ? 'Create private room' : 'Find my crew'} <ArrowRight size={17} /></button>
+            <button className="button button-primary dialog-submit" onClick={view === 'create' ? createRoom : joinRoom} disabled={busy}>{busy ? 'Connecting…' : view === 'create' ? 'Create private room' : 'Find my crew'} <ArrowRight size={17} /></button>
             <button className="text-button" onClick={() => { setView(view === 'create' ? 'join' : 'create'); setNotice(''); }}>{view === 'create' ? 'Already have a code? Join instead' : 'Need a room? Create one'}</button>
           </div>
         </section>
@@ -108,7 +134,7 @@ export default function App() {
             <div className="player-list">{players.map((player) => <div className="player-row" key={player.id}><span className="player-avatar">{initials(player.nickname)}</span><b>{player.nickname}</b>{player.host && <span className="host-label"><Crown size={12} /> HOST</span>}<Check size={16} className="player-ready" /></div>)}</div>
             <div className="lobby-note"><LockKeyhole size={15} /> Nicknames only. Votes stay anonymous.</div>
             {notice && <p className="notice" role="status">{notice}</p>}
-            <button className="button button-primary dialog-submit" onClick={() => setNotice('Live multiplayer is the next milestone. This is a UI foundation preview.')}>Start the games <ArrowRight size={17} /></button>
+            <button className="button button-primary dialog-submit" onClick={() => setNotice(roomId ? 'Game controls will be enabled in the next multiplayer milestone.' : 'Room session is unavailable.')}>Start the games <ArrowRight size={17} /></button>
             <button className="text-button" onClick={closeDialog}>Back to home</button>
           </div>
         </section>
