@@ -403,3 +403,12 @@ grant execute on function public.start_game(uuid, text) to authenticated;
 grant execute on function public.open_round(uuid, integer, integer) to authenticated;
 grant execute on function public.submit_vote(uuid, uuid) to authenticated;
 grant execute on function public.close_round(uuid) to authenticated;
+
+-- Enable Realtime delivery for room roster changes. RLS still controls visibility.
+do $$
+begin
+  alter publication supabase_realtime add table public.players;
+exception
+  when duplicate_object then null;
+end;
+$$;
