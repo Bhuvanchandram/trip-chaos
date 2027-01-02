@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, LockKeyhole, RefreshCw, Send, Sparkles, Trophy } from 'lucide-react';
 import { promptDeck, missionDeck, whiteCardDeck } from './gamePrompts';
 import {
-  chooseCardWinner, closeVotingRound, getMyAssignment, loadJudgeSubmissions,
+  chooseCardWinner, closeVotingRound, completeMission, getMyAssignment, loadJudgeSubmissions,
   loadLatestRound, loadScores, openGameRound, submitCard, voteForPlayer,
   type CardSubmission, type LiveRound,
 } from './services/gameplay';
@@ -127,6 +127,14 @@ export default function GameplayPanel({ roomId, gameSessionId, gameKey, players,
     finally { setBusy(false); }
   };
 
+  const markMissionComplete = async () => {
+    if (!round) return;
+    setBusy(true); setNotice('');
+    try { await completeMission(round.id); await refresh(); setNotice('Mission marked complete.'); }
+    catch (error) { setNotice(error instanceof Error ? error.message : 'Could not complete the mission.'); }
+    finally { setBusy(false); }
+  };
+
   const closeRound = async () => {
     if (!round) return;
     setBusy(true); setNotice('');
@@ -147,6 +155,7 @@ export default function GameplayPanel({ roomId, gameSessionId, gameKey, players,
           <h3 className="round-prompt">{round.prompt}</h3>
           {assignment?.role && <div className="private-role"><LockKeyholeIcon /> Your secret role: <b>{String(assignment.role)}</b> · word: <b>{String(assignment.secret)}</b></div>}
           {assignment?.mission && <div className="private-role"><LockKeyholeIcon /> Your secret mission: <b>{String(assignment.mission)}</b></div>}
+          {assignment?.mission && round.status === 'open' && <button className="button button-secondary full-width" disabled={busy || assignment.completed === true} onClick={() => void markMissionComplete()}>{assignment.completed === true ? 'Mission completed ✓' : 'Mark mission complete'}</button>}
           {isCards && round.status === 'open' && (
             isJudge ? (
               <div className="submission-area">
@@ -173,7 +182,7 @@ export default function GameplayPanel({ roomId, gameSessionId, gameKey, players,
               ))}
             </div>
           )}
-          {round.status === 'closed' && <div className="private-role"><Check size={16} /> Round complete. The host can open the next round.</div>}
+          {round.status === 'closed' && <div className="private-role"><Check size={16} /> Round complete. {round.winner_player_id ? `${playerName(round.winner_player_id)} earned the point.` : 'The host can open the next round.'}</div>}
           {isHost && round.status === 'open' && !isCards && <button className="button button-secondary full-width" disabled={busy} onClick={() => void closeRound()}>Close voting</button>}
         </>
       ) : (
