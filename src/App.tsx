@@ -236,7 +236,7 @@ export default function App() {
                         </button>
                       ))}
                     </div>
-                    <p className="game-picker-hint">{players.length < 4 ? `Need ${4 - players.length} more player${4 - players.length === 1 ? '' : 's'} to start (4 minimum).` : 'You have enough players. Pick a game and start.'}</p>
+                    <p className="game-picker-hint">Ready when you are. Pick a game and start.</p>
                     {notice && <p className="notice" role="status">{notice}</p>}
                     <button className="button button-primary dialog-submit" onClick={startGame} disabled={busy}>{busy ? 'Starting…' : 'Start the games'} <ArrowRight size={17} /></button>
                   </>
