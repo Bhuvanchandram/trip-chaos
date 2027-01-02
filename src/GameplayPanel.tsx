@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Crown, RefreshCw, Send, Sparkles, Trophy } from 'lucide-react';
+import { Check, LockKeyhole, RefreshCw, Send, Sparkles, Trophy } from 'lucide-react';
 import { promptDeck, missionDeck, whiteCardDeck } from './gamePrompts';
 import {
   chooseCardWinner, closeVotingRound, getMyAssignment, loadJudgeSubmissions,
@@ -10,7 +10,6 @@ import { supabase } from './lib/supabase';
 
 interface Player { id: string; nickname: string; host?: boolean }
 interface Props {
-  roomId: string;
   gameSessionId: string;
   gameKey: string;
   players: Player[];
@@ -23,14 +22,12 @@ export default function GameplayPanel({ roomId, gameSessionId, gameKey, players,
   const [assignment, setAssignment] = useState<Record<string, unknown> | null>(null);
   const [submissions, setSubmissions] = useState<CardSubmission[]>([]);
   const [scores, setScores] = useState<Array<{ player_id: string; points: number }>>([]);
-  const [cardText, setCardText] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [voted, setVoted] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const isCards = gameKey === 'cards-against-humanity';
   const isJudge = Boolean(round?.judge_player_id && round.judge_player_id === currentPlayerId);
-  const currentPlayer = players.find((player) => player.id === currentPlayerId);
 
   const refresh = useCallback(async () => {
     try {
@@ -58,6 +55,11 @@ export default function GameplayPanel({ roomId, gameSessionId, gameKey, players,
   }, [gameSessionId, isCards, currentPlayerId]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  useEffect(() => {
+    setVoted(false);
+    setSubmitted(false);
+  }, [round?.id]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -190,5 +192,5 @@ export default function GameplayPanel({ roomId, gameSessionId, gameKey, players,
 }
 
 function LockKeyholeIcon() {
-  return <Crown size={15} />;
+  return <LockKeyhole size={15} />;
 }
