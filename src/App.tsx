@@ -4,6 +4,7 @@ import { games, getGameById } from './gameCatalog';
 import { createRoom as createLiveRoom, joinRoom as joinLiveRoom, startGame as startLiveGame } from './services/rooms';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { refreshRoomPlayers } from './services/rooms';
+import GameplayPanel from './GameplayPanel';
 
 type View = 'home' | 'create' | 'join' | 'lobby';
 type Player = { id: string; nickname: string; host?: boolean };
@@ -20,6 +21,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [hostPlayerId, setHostPlayerId] = useState<string | null>(null);
+  const [currentPlayerId, setCurrentPlayerId] = useState<string | null>(null);
   const [isHost, setIsHost] = useState(false);
   const [selectedGameKey, setSelectedGameKey] = useState('most-likely');
   const [gameSessionId, setGameSessionId] = useState<string | null>(null);
@@ -35,6 +37,7 @@ export default function App() {
       setRoomCode(room.roomCode);
       setRoomId(room.roomId);
       setHostPlayerId(room.hostPlayerId);
+      setCurrentPlayerId(room.playerId);
       setIsHost(room.playerId === room.hostPlayerId);
       setView('lobby');
     } catch (error) {
@@ -83,6 +86,7 @@ export default function App() {
     setNotice('');
     setRoomId(null);
     setHostPlayerId(null);
+    setCurrentPlayerId(null);
     setIsHost(false);
     setGameSessionId(null);
     setActiveGameKey(null);
@@ -135,6 +139,18 @@ export default function App() {
   }, [roomId]);
 
   const activeGame = activeGameKey ? getGameById(activeGameKey) : undefined;
+
+  useEffect(() => {
+    const client = supabase;
+    if (!roomId || !client) return;
+    void client.from('game_sessions').select('id,game_key').eq('room_id', roomId).eq('status', 'active').order('started_at', { ascending: false }).limit(1).maybeSingle()
+      .then(({ data, error }) => {
+        if (!error && data) {
+          setGameSessionId(data.id);
+          setActiveGameKey(data.game_key);
+        }
+      });
+  }, [roomId]);
 
   return (
     <main className="app-shell">
@@ -211,11 +227,11 @@ export default function App() {
               <>
                 <div className="eyebrow"><span className="online-dot" /> GAME SESSION LIVE</div>
                 <h2>{activeGame?.title ?? 'The game is live'}.</h2>
-                <p>Your crew is in the session. The round prompts, private assignments and voting interface are the next implementation step.</p>
+                <p>Round prompts, private roles, anonymous voting and game scoring are now available for this session.</p>
                 <div className="room-code"><span>{roomCode}</span><span className="session-live-label">LIVE</span></div>
+                {currentPlayerId && roomId && <GameplayPanel roomId={roomId} gameSessionId={gameSessionId} gameKey={activeGameKey ?? 'most-likely'} players={players} currentPlayerId={currentPlayerId} isHost={isHost} />}
                 <div className="lobby-player-heading"><span>THE LINEUP</span><span>{players.length} PLAYERS</span></div>
                 <div className="player-list">{players.map((player) => <div className="player-row" key={player.id}><span className="player-avatar">{initials(player.nickname)}</span><b>{player.nickname}</b>{player.host && <span className="host-label"><Crown size={12} /> HOST</span>}<Check size={16} className="player-ready" /></div>)}</div>
-                <p className="notice">Game session started successfully. Gameplay rounds are not wired yet.</p>
               </>
             ) : (
               <>
