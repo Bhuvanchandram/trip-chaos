@@ -1,6 +1,6 @@
 # TRIP CHAOS
 
-**One trip. Six friends. Unlimited chaos.**
+**One trip. Your crew. Unlimited chaos.**
 
 A phone-first multiplayer party-game platform for groups of any size. Players join a private room with a nickname; the host controls game selection and round progression. Voting is anonymous, and content can be filtered by room.
 
