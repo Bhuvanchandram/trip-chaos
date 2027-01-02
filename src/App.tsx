@@ -123,12 +123,17 @@ export default function App() {
     const channel = client
       .channel(`room-game-${roomId}`)
       .on('postgres_changes', {
-        event: 'INSERT',
+        event: '*',
         schema: 'public',
         table: 'game_sessions',
         filter: `room_id=eq.${roomId}`,
       }, (payload) => {
-        const session = payload.new as { id?: string; game_key?: string };
+        const session = payload.new as { id?: string; game_key?: string; status?: string };
+        if (session.status === 'completed') {
+          setGameSessionId(null);
+          setActiveGameKey(null);
+          return;
+        }
         if (session.id) setGameSessionId(session.id);
         if (session.game_key) setActiveGameKey(session.game_key);
       })
@@ -230,7 +235,7 @@ export default function App() {
                 <h2>{activeGame?.title ?? 'The game is live'}.</h2>
                 <p>Round prompts, private roles, anonymous voting and game scoring are now available for this session.</p>
                 <div className="room-code"><span>{roomCode}</span><span className="session-live-label">LIVE</span></div>
-                {currentPlayerId && roomId && <GameplayPanel gameSessionId={gameSessionId} gameKey={activeGameKey ?? 'most-likely'} players={players} currentPlayerId={currentPlayerId} isHost={isHost} />}
+                {currentPlayerId && roomId && <GameplayPanel gameSessionId={gameSessionId} gameKey={activeGameKey ?? 'most-likely'} players={players} currentPlayerId={currentPlayerId} isHost={isHost} onFinish={() => { setGameSessionId(null); setActiveGameKey(null); }} />}
                 <div className="lobby-player-heading"><span>THE LINEUP</span><span>{players.length} PLAYERS</span></div>
                 <div className="player-list">{players.map((player) => <div className="player-row" key={player.id}><span className="player-avatar">{initials(player.nickname)}</span><b>{player.nickname}</b>{player.host && <span className="host-label"><Crown size={12} /> HOST</span>}<Check size={16} className="player-ready" /></div>)}</div>
               </>
