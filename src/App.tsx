@@ -57,6 +57,7 @@ export default function App() {
       setRoomCode(room.roomCode);
       setRoomId(room.roomId);
       setHostPlayerId(room.hostPlayerId);
+      setCurrentPlayerId(room.playerId);
       setIsHost(room.playerId === room.hostPlayerId);
       setView('lobby');
     } catch (error) {
