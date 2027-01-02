@@ -223,7 +223,7 @@ export default function App() {
                 <h2>{roomName || 'The crew'}.</h2>
                 <p>Send this code to your people. The room is yours.</p>
                 <div className="room-code"><span>{roomCode}</span><button className="icon-button" aria-label="Copy room code" onClick={() => void navigator.clipboard?.writeText(roomCode)}><Plus size={18} /></button></div>
-                <div className="lobby-player-heading"><span>THE LINEUP</span><span>{players.length} / 6 PLAYERS</span></div>
+                <div className="lobby-player-heading"><span>THE LINEUP</span><span>{players.length} PLAYERS</span></div>
                 <div className="player-list">{players.map((player) => <div className="player-row" key={player.id}><span className="player-avatar">{initials(player.nickname)}</span><b>{player.nickname}</b>{player.host && <span className="host-label"><Crown size={12} /> HOST</span>}<Check size={16} className="player-ready" /></div>)}</div>
                 <div className="lobby-note"><LockKeyhole size={15} /> Nicknames only. Votes stay anonymous.</div>
                 {isHost ? (
