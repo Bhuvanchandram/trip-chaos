@@ -230,7 +230,7 @@ export default function App() {
                 <h2>{activeGame?.title ?? 'The game is live'}.</h2>
                 <p>Round prompts, private roles, anonymous voting and game scoring are now available for this session.</p>
                 <div className="room-code"><span>{roomCode}</span><span className="session-live-label">LIVE</span></div>
-                {currentPlayerId && roomId && <GameplayPanel roomId={roomId} gameSessionId={gameSessionId} gameKey={activeGameKey ?? 'most-likely'} players={players} currentPlayerId={currentPlayerId} isHost={isHost} />}
+                {currentPlayerId && roomId && <GameplayPanel gameSessionId={gameSessionId} gameKey={activeGameKey ?? 'most-likely'} players={players} currentPlayerId={currentPlayerId} isHost={isHost} />}
                 <div className="lobby-player-heading"><span>THE LINEUP</span><span>{players.length} PLAYERS</span></div>
                 <div className="player-list">{players.map((player) => <div className="player-row" key={player.id}><span className="player-avatar">{initials(player.nickname)}</span><b>{player.nickname}</b>{player.host && <span className="host-label"><Crown size={12} /> HOST</span>}<Check size={16} className="player-ready" /></div>)}</div>
               </>
