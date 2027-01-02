@@ -1,3 +1,4 @@
+/* global self, caches, URL, fetch, Response */
 const CACHE_NAME = 'trip-chaos-shell-v1';
 const APP_SHELL = ['./', './manifest.webmanifest', './icon.svg'];
 
