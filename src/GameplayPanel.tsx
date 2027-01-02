@@ -130,7 +130,6 @@ export default function GameplayPanel({ gameSessionId, gameKey, players, current
   };
 
   const endGame = async () => {
-    if (!window.confirm('Finish this game for everyone?')) return;
     setBusy(true); setNotice('');
     try { await finishGame(gameSessionId); onFinish(); }
     catch (error) { setNotice(error instanceof Error ? error.message : 'Could not finish the game.'); }
