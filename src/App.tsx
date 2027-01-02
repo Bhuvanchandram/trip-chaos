@@ -65,10 +65,6 @@ export default function App() {
 
   const startGame = async () => {
     if (!roomId || !isHost) return;
-    if (players.length < 4) {
-      setNotice('You need at least 4 players before starting a game.');
-      return;
-    }
     setBusy(true);
     setNotice('');
     try {
@@ -155,13 +151,13 @@ export default function App() {
           <section className="hero">
             <div className="hero-copy">
               <div className="eyebrow"><Sparkles size={14} /> YOUR GROUP CHAT, BUT UNHINGED</div>
-              <h1>One trip.<br /><span>Six friends.</span><br />Zero chill.</h1>
+              <h1>One trip.<br /><span>Your crew.</span><br />Zero chill.</h1>
               <p className="hero-subtitle">The party game for the people who know a little too much about each other.</p>
               <div className="hero-actions">
                 <button className="button button-primary" onClick={() => { setView('create'); setNotice(''); }}>Create a room <ArrowUpRight size={17} /></button>
                 <button className="button button-secondary" onClick={() => { setView('join'); setNotice(''); }}>Join a room <ArrowRight size={17} /></button>
               </div>
-              <div className="hero-meta"><span><Users size={15} /> 4–6 players</span><span><LockKeyhole size={14} /> Private rooms</span><span><Shield size={14} /> Anonymous votes</span></div>
+              <div className="hero-meta"><span><Users size={15} /> No player limit</span><span><LockKeyhole size={14} /> Private rooms</span><span><Shield size={14} /> Anonymous votes</span></div>
             </div>
             <div className="hero-art" aria-label="Trip Chaos game artwork">
               <div className="art-orbit orbit-one" /><div className="art-orbit orbit-two" />
@@ -174,7 +170,7 @@ export default function App() {
           </section>
 
           <section className="games-section">
-            <div className="section-heading"><div><div className="eyebrow">PICK YOUR POISON</div><h2>Six ways to cause <em>trouble.</em></h2></div><span className="section-count">THE STARTER PACK / 06</span></div>
+            <div className="section-heading"><div><div className="eyebrow">PICK YOUR POISON</div><h2>Seven ways to cause <em>trouble.</em></h2></div><span className="section-count">THE STARTER PACK / 07</span></div>
             <div className="game-grid">
               {games.map((game) => (
                 <article className={`game-card accent-${game.accent}`} key={game.id}>
@@ -195,7 +191,7 @@ export default function App() {
             <button className="icon-button dialog-close" onClick={closeDialog} aria-label="Close"><X size={19} /></button>
             <div className="eyebrow">{view === 'create' ? 'YOU’RE THE BOSS' : 'YOUR CREW IS WAITING'}</div>
             <h2>{view === 'create' ? 'Start the chaos.' : 'Got a room code?'}</h2>
-            <p>{view === 'create' ? 'Give yourself a name. You’ll be the host.' : 'Drop your nickname and the four-digit code.'}</p>
+            <p>{view === 'create' ? 'Give yourself a name. You’ll be the host.' : 'Drop your nickname and the room code.'}</p>
             <label htmlFor="nickname">YOUR NICKNAME</label>
             <input id="nickname" maxLength={18} placeholder="e.g. Captain Late" value={nickname} onChange={(event) => setNickname(event.target.value)} autoComplete="nickname" />
             {view === 'create' && <><label htmlFor="room-name">ROOM NAME</label><input id="room-name" maxLength={32} value={roomName} onChange={(event) => setRoomName(event.target.value)} /></>}
@@ -217,7 +213,7 @@ export default function App() {
                 <h2>{activeGame?.title ?? 'The game is live'}.</h2>
                 <p>Your crew is in the session. The round prompts, private assignments and voting interface are the next implementation step.</p>
                 <div className="room-code"><span>{roomCode}</span><span className="session-live-label">LIVE</span></div>
-                <div className="lobby-player-heading"><span>THE LINEUP</span><span>{players.length} / 6 PLAYERS</span></div>
+                <div className="lobby-player-heading"><span>THE LINEUP</span><span>{players.length} PLAYERS</span></div>
                 <div className="player-list">{players.map((player) => <div className="player-row" key={player.id}><span className="player-avatar">{initials(player.nickname)}</span><b>{player.nickname}</b>{player.host && <span className="host-label"><Crown size={12} /> HOST</span>}<Check size={16} className="player-ready" /></div>)}</div>
                 <p className="notice">Game session started successfully. Gameplay rounds are not wired yet.</p>
               </>
@@ -242,11 +238,11 @@ export default function App() {
                     </div>
                     <p className="game-picker-hint">{players.length < 4 ? `Need ${4 - players.length} more player${4 - players.length === 1 ? '' : 's'} to start (4 minimum).` : 'You have enough players. Pick a game and start.'}</p>
                     {notice && <p className="notice" role="status">{notice}</p>}
-                    <button className="button button-primary dialog-submit" onClick={startGame} disabled={busy || players.length < 4}>{busy ? 'Starting…' : 'Start the games'} <ArrowRight size={17} /></button>
+                    <button className="button button-primary dialog-submit" onClick={startGame} disabled={busy}>{busy ? 'Starting…' : 'Start the games'} <ArrowRight size={17} /></button>
                   </>
                 ) : (
                   <>
-                    <p className="game-picker-hint">The host will choose the game and start when at least 4 players have joined.</p>
+                    <p className="game-picker-hint">The host will choose the game and start whenever the crew is ready.</p>
                     {notice && <p className="notice" role="status">{notice}</p>}
                   </>
                 )}
