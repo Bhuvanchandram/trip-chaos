@@ -113,3 +113,9 @@ export async function completeMission(roundId: string) {
   const { error } = await supabase.rpc('complete_secret_mission', { p_round_id: roundId });
   if (error) throw error;
 }
+
+export async function finishGame(gameSessionId: string) {
+  if (!supabase) throw new Error('Supabase is not configured.');
+  const { error } = await supabase.rpc('finish_game', { p_game_session_id: gameSessionId });
+  if (error) throw error;
+}
