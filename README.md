@@ -17,13 +17,16 @@ A phone-first multiplayer party-game platform for groups of any size. Players jo
 
 ## Current implementation
 
-- Responsive dark-neon landing page and seven-game catalogue, including Cards Against Humanity
-- Create/join room UI wired to Supabase RPCs
-- Anonymous guest sign-in flow
-- Room membership with no player-count cap or start threshold
-- Realtime room roster refresh
-- Host-only game start and round-control RPC foundation
-- Raw vote table has no client read policy; vote submission is one-per-player and close-round returns aggregate counts
+- Responsive dark-neon landing page and seven-game catalogue
+- Create/join rooms with anonymous guest sign-in and realtime roster updates
+- No application-level player-count cap or start threshold
+- Host-controlled game sessions and round progression
+- Private Undercover roles and Secret Mission assignments, readable only by their owner
+- Anonymous one-vote-per-player voting for social and mystery rounds
+- Original prompt decks for all seven modes
+- Cards-style mode with private hands, anonymous submissions, rotating judge selection and winner scoring; uses original content, not the proprietary Cards Against Humanity deck
+- Scoreboard and persistent round outcomes
+- Round and game actions enforced through authenticated database functions
 
 The live Supabase project is configured for anonymous rooms and realtime lobby updates. Apply any new migrations in order when updating the backend.
 
