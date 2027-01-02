@@ -194,7 +194,7 @@ export default function GameplayPanel({ roomId, gameSessionId, gameKey, players,
         </div>
       )}
       {round?.status === 'closed' && isHost && <button className="button button-primary full-width" disabled={busy} onClick={() => void startRound()}>Start next round <Send size={15} /></button>}
-      {isCards && scores.length > 0 && <div className="scoreboard"><div className="scoreboard-title"><Trophy size={15} /> SCOREBOARD</div>{scores.map((score) => <div className="score-row" key={score.player_id}><span>{playerName(score.player_id)}</span><b>{score.points}</b></div>)}</div>}
+      {scores.length > 0 && <div className="scoreboard"><div className="scoreboard-title"><Trophy size={15} /> SCOREBOARD</div>{scores.map((score) => <div className="score-row" key={score.player_id}><span>{playerName(score.player_id)}</span><b>{score.points}</b></div>)}</div>}
       {notice && <p className="notice" role="status">{notice}</p>}
     </section>
   );
