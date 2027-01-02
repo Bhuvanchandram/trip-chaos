@@ -107,3 +107,9 @@ export async function closeVotingRound(roundId: string) {
   const { error } = await supabase.rpc('close_round', { p_round_id: roundId });
   if (error) throw error;
 }
+
+export async function completeMission(roundId: string) {
+  if (!supabase) throw new Error('Supabase is not configured.');
+  const { error } = await supabase.rpc('complete_secret_mission', { p_round_id: roundId });
+  if (error) throw error;
+}
