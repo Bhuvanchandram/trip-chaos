@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, LockKeyhole, RefreshCw, Send, Sparkles, Trophy } from 'lucide-react';
 import { promptDeck, missionDeck, whiteCardDeck } from './gamePrompts';
 import {
-  chooseCardWinner, closeVotingRound, completeMission, getMyAssignment, loadJudgeSubmissions,
+  chooseCardWinner, closeVotingRound, completeMission, finishGame, getMyAssignment, loadJudgeSubmissions,
   loadLatestRound, loadScores, openGameRound, submitCard, voteForPlayer,
   type CardSubmission, type LiveRound,
 } from './services/gameplay';
@@ -15,9 +15,10 @@ interface Props {
   players: Player[];
   currentPlayerId: string;
   isHost: boolean;
+  onFinish: () => void;
 }
 
-export default function GameplayPanel({ gameSessionId, gameKey, players, currentPlayerId, isHost }: Props) {
+export default function GameplayPanel({ gameSessionId, gameKey, players, currentPlayerId, isHost, onFinish }: Props) {
   const [round, setRound] = useState<LiveRound | null>(null);
   const [assignment, setAssignment] = useState<Record<string, unknown> | null>(null);
   const [submissions, setSubmissions] = useState<CardSubmission[]>([]);
@@ -128,6 +129,14 @@ export default function GameplayPanel({ gameSessionId, gameKey, players, current
     finally { setBusy(false); }
   };
 
+  const endGame = async () => {
+    if (!window.confirm('Finish this game for everyone?')) return;
+    setBusy(true); setNotice('');
+    try { await finishGame(gameSessionId); onFinish(); }
+    catch (error) { setNotice(error instanceof Error ? error.message : 'Could not finish the game.'); }
+    finally { setBusy(false); }
+  };
+
   const markMissionComplete = async () => {
     if (!round) return;
     setBusy(true); setNotice('');
@@ -195,6 +204,7 @@ export default function GameplayPanel({ gameSessionId, gameKey, players, current
         </div>
       )}
       {round?.status === 'closed' && isHost && <button className="button button-primary full-width" disabled={busy} onClick={() => void startRound()}>Start next round <Send size={15} /></button>}
+      {isHost && <button className="button button-secondary full-width" disabled={busy} onClick={() => void endGame()}>Finish game for everyone</button>}
       {scores.length > 0 && <div className="scoreboard"><div className="scoreboard-title"><Trophy size={15} /> SCOREBOARD</div>{scores.map((score) => <div className="score-row" key={score.player_id}><span>{playerName(score.player_id)}</span><b>{score.points}</b></div>)}</div>}
       {notice && <p className="notice" role="status">{notice}</p>}
     </section>
