@@ -17,7 +17,7 @@ interface Props {
   isHost: boolean;
 }
 
-export default function GameplayPanel({ roomId, gameSessionId, gameKey, players, currentPlayerId, isHost }: Props) {
+export default function GameplayPanel({ gameSessionId, gameKey, players, currentPlayerId, isHost }: Props) {
   const [round, setRound] = useState<LiveRound | null>(null);
   const [assignment, setAssignment] = useState<Record<string, unknown> | null>(null);
   const [submissions, setSubmissions] = useState<CardSubmission[]>([]);
@@ -62,14 +62,15 @@ export default function GameplayPanel({ roomId, gameSessionId, gameKey, players,
   }, [round?.id]);
 
   useEffect(() => {
-    if (!supabase) return;
-    const channel = supabase.channel(`round-updates-${gameSessionId}`)
+    const client = supabase;
+    if (!client) return;
+    const channel = client.channel(`round-updates-${gameSessionId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'rounds' }, (payload) => {
         const changed = payload.new as { game_session_id?: string };
         if (changed.game_session_id === gameSessionId) void refresh();
       })
       .subscribe();
-    return () => { void supabase.removeChannel(channel); };
+    return () => { void client.removeChannel(channel); };
   }, [gameSessionId, refresh]);
 
   const startRound = async () => {
